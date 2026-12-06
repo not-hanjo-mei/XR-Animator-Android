@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
         const val TAG = "XRAA"
         const val START_URL = "https://sao.animetheme.com/XR_Animator.html"
         const val NATIVE_PATH = "/__xra_native__/frame"
+        const val REQ_MIC = 2
     }
 
     private lateinit var web: WebView
@@ -199,9 +200,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            micState = if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) "granted" else "denied"
+            return
+        }
         startCamera()
         web.loadUrl(START_URL)
     }
+
+    // microphone for the page's audio lip sync (wLipSync, XR Animator v0.37.0); asked only when the page wants it
+    @Volatile private var micState = ""
 
     private val statsLoop = object : Runnable {
         var lastPk = 0L
@@ -624,6 +632,19 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun cameraStart() { ui.post { startCamera() } }
+
+        /** "granted", "denied" or "pending" (system dialog shown; poll again). */
+        @JavascriptInterface
+        fun micPermission(): String {
+            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                return "granted".also { micState = it }
+            if (micState == "denied") { micState = ""; return "denied" }
+            if (micState != "pending") {
+                micState = "pending"
+                ui.post { ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC) }
+            }
+            return "pending"
+        }
 
         @JavascriptInterface
         fun vmcOpen(host: String, port: Int) { }

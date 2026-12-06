@@ -5,7 +5,8 @@ Extra paths (mocap worker chain, not reached by the headless crawl) are in EXTRA
 import sys, json, os, hashlib, urllib.request, urllib.parse, urllib.error, shutil
 ORIGIN = 'https://sao.animetheme.com'
 EXTRA = ['/js/pose_worker.js', '/js/pose_lib.js', '/js/mocap_lib_module.js', '/js/one_euro_filter.js',
-         '/js/facemesh_worker.js', '/js/facemesh_lib.js', '/js/facemesh_triangulation.json']
+         '/js/facemesh_worker.js', '/js/facemesh_lib.js', '/js/facemesh_triangulation.json',
+         '/js/wlipsync-single.js', '/js/wlipsync-profile-01.json', '/js/wlipsync-profile-02.json']
 SKIP = ['/js/@mediapipe/tasks/tasks-vision/XRA_module_loader.js', '/__xra_native__/']
 MIME = {'html':'text/html','htm':'text/html','js':'application/javascript','mjs':'application/javascript','json':'application/json',
  'css':'text/css','wasm':'application/wasm','png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','gif':'image/gif','webp':'image/webp',

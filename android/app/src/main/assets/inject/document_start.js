@@ -1,5 +1,6 @@
 // XRAA (XR Animator for Android) - injected at document start.
 // The native side owns the camera, so getUserMedia returns a tiny placeholder stream
+// (audio-only requests still reach the real microphone).
 // with the camera's aspect ratio. Pixels are never used: inference results come from native.
 // Present as the official XRA Mobile (cordova) build: unlocks the desktop inventory
 // (VMC protocol, streamer mode, ...) that the plain mobile web page hides.
@@ -55,15 +56,35 @@ window.__xra_native = true;
   }
 
   const md = navigator.mediaDevices;
+  const gum0 = md.getUserMedia.bind(md);
+  const enum0 = md.enumerateDevices.bind(md);
+  // audio-only requests (lip sync from mic, XR Animator v0.37.0) go to the real microphone,
+  // after the app holds RECORD_AUDIO (the system dialog is shown on first use)
+  async function mic_permission() {
+    for (let i = 0; i < 1200; i++) {
+      let st = 'denied';
+      try { st = XRANative.micPermission(); } catch (e) {}
+      if (st == 'granted') return;
+      if (st == 'denied') break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    throw new DOMException('Microphone permission denied', 'NotAllowedError');
+  }
   md.getUserMedia = async function (c) {
     if (c && c.video) {
       XRANative.cameraStart();
       return make_stream();
     }
-    throw new DOMException('Audio is not available', 'NotAllowedError');
+    if (c && c.audio) {
+      await mic_permission();
+      return gum0({ audio: c.audio });
+    }
+    throw new DOMException('Unsupported constraints', 'NotAllowedError');
   };
   md.enumerateDevices = async function () {
-    return [{ deviceId: 'xra-native', kind: 'videoinput', label: 'XRA Native Camera', groupId: 'xra', toJSON() { return this; } }];
+    let audio = [];
+    try { audio = (await enum0()).filter(d => d.kind != 'videoinput'); } catch (e) {}
+    return [{ deviceId: 'xra-native', kind: 'videoinput', label: 'XRA Native Camera', groupId: 'xra', toJSON() { return this; } }].concat(audio);
   };
 })();
 
